@@ -65,16 +65,16 @@ class Session:
             tok = uuid.uuid4().hex[:12]
             wrapped = f"echo DSSTART_{tok}; {{ {cmd}; }}; echo DSEND_{tok}:$?"
             t0 = time.time()
-            os.write(self.fd, b"!"); time.sleep(0.8)
-            self._drain(0.6, 5)
+            os.write(self.fd, b"!"); time.sleep(0.25)
+            self._drain(0.25, 5)
             data = wrapped.encode()
             for j in range(0, len(data), 1000):
-                os.write(self.fd, data[j:j+1000]); time.sleep(0.15)
+                os.write(self.fd, data[j:j+1000]); time.sleep(0.02)
             os.write(self.fd, b"\r")
             buf, end_re = "", re.compile(rf"DSEND_{tok}:(\d+)")
             exit_code = None
             while time.time() - t0 < timeout_s:
-                s = self._read_some(1.0)
+                s = self._read_some(0.2)
                 if s:
                     buf += s
                     m = end_re.search(buf)
@@ -83,7 +83,7 @@ class Session:
                     # require the START marker output first to be safe.
                     if m and f"DSSTART_{tok}" in buf[:m.start()]:
                         exit_code = int(m.group(1)); break
-            self._drain(1.5, 8)  # let UI settle back to prompt
+            self._drain(0.5, 8)  # let UI settle back to prompt
             self.dispatches += 1
             # extract between last START marker line and END marker
             start = buf.rfind(f"DSSTART_{tok}")
