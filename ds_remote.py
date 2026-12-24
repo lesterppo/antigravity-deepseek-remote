@@ -110,6 +110,9 @@ def main():
                 print(r["out"]); return 0
             time.sleep(20)
     if not a.task:
+        if a.reset:  # standalone session reset, no DeepSeek turn
+            r = bash("cd /home/antigravity && rm -f .ds_session.json && echo SESSION_RESET")
+            print(r["out"]); return 0 if r["ok"] else 1
         ap.error("task required")
     if a.bg:
         job = uuid.uuid4().hex[:8]
