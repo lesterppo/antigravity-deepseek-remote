@@ -3,3 +3,7 @@
 __pycache__/
 *.pyc
 .ds_session.json
+
+*.keystore
+*.apk
+android/out/

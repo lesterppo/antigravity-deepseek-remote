@@ -64,5 +64,6 @@ the files) — do not relay unverified claims.
 - `ds_daemon.py` — local persistent `agy` session + unix-socket dispatch.
 - `ds_remote.py` — client CLI (see `--help`).
 - `ds_web.py` — human Carbon-styled web chat on localhost:8765 (same session).
+- `mobile.html` + `android/` — phone chat / WebView app; bridge needs LAN/Tailscale + token.
 - `.agents/` — optional Antigravity skill + environment probe hook.
 - `tests/test_ds_agent.py` — offline mock test, no key needed.

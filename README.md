@@ -97,6 +97,15 @@ DS_WEB_TOKEN=<choose-a-token> python3 ds_web.py --host 0.0.0.0
 Anyone who can reach the bridge with the token can make DeepSeek run shell
 commands in the VM — keep it on LAN/Tailscale, never public internet.
 
+**Android app:** `android/` is a native WebView shell (no Gradle) bundling
+`mobile.html`; build with `cd android && bash build.sh` (needs Android SDK
+build-tools 34 + JDK 21; generates its own debug keystore — keep it for
+updates). Why LAN/Tailscale at all? The dispatching machine holds the
+signed-in `agy` session and makes only *outbound* connections to Google,
+so it needs no inbound route; a phone has no `agy` session, so it must
+reach a bridge machine over LAN/Tailscale (or you relay via an agent that
+already runs the bridge).
+
 ## For AI agents
 
 Read [AGENTS.md](AGENTS.md) — commands, invariants, pitfalls, and the exact
