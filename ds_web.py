@@ -9,7 +9,7 @@ No Gemini model message is sent. Binds localhost only: anyone who can open
 this page can make DeepSeek run shell commands in the VM, so do not expose
 it beyond your own machine without your own auth/reverse-proxy layer.
 """
-import argparse, json
+import argparse, json, os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ds_remote
 
@@ -99,19 +99,34 @@ input.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))
 input.focus();
 </script></body></html>"""
 
+TOKEN = os.environ.get("DS_WEB_TOKEN", "")
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def _cors(self):
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-DS-Token")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+
+    def _authed(self):
+        return not TOKEN or self.headers.get("X-DS-Token") == TOKEN
+
+    def do_OPTIONS(self):
+        self.send_response(204); self._cors(); self.end_headers()
+
     def _json(self, obj, code=200):
         body = json.dumps(obj).encode()
-        self.send_response(code)
+        self.send_response(code); self._cors()
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
     def do_GET(self):
+        if self.path.startswith("/api/") and not self._authed():
+            self._json({"error": "unauthorized"}, 401); return
         if self.path == "/api/status":
             try:
                 self._json(ds_remote.call({"op": "status"}, timeout=10))
@@ -126,6 +141,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
+        if not self._authed():
+            self._json({"error": "unauthorized"}, 401); return
         if self.path != "/api/chat":
             self._json({"error": "not found"}, 404)
             return
@@ -150,8 +167,18 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8765)
-    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="use 0.0.0.0 for phone access on LAN/Tailscale; "
+                         "set DS_WEB_TOKEN then")
+    ap.add_argument("--token", default="",
+                    help="require X-DS-Token header (or DS_WEB_TOKEN env)")
     a = ap.parse_args()
+    global TOKEN
+    if a.token:
+        TOKEN = a.token
+    if a.host not in ("127.0.0.1", "localhost") and not TOKEN:
+        print("WARNING: exposed without token; anyone reachable can run "
+              "shell in the VM via DeepSeek. Set --token.")
     srv = ThreadingHTTPServer((a.host, a.port), Handler)
     print(f"DeepSeek VM chat: http://{a.host}:{a.port}  (Ctrl+C to stop)")
     try:

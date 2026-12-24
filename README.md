@@ -83,9 +83,19 @@ python3 ds_web.py        # open http://127.0.0.1:8765
 ```
 
 Carbon-styled chat page: message box, Flash/Pro selector, session reset,
-daemon status. Same multi-turn VM session as the CLI. Localhost only by
-design — anyone who can open the page can make DeepSeek run shell commands
-in the VM, so do not expose it without your own auth layer.
+daemon status. Same multi-turn VM session as the CLI.
+
+**Mobile:** open `mobile.html` on your phone (or wrap it in a WebView app);
+set the bridge server URL + token in its Server settings. For phone access
+run the bridge reachable from the phone with a token:
+
+```bash
+DS_WEB_TOKEN=<choose-a-token> python3 ds_web.py --host 0.0.0.0
+# phone: server http://<LAN-or-Tailscale-IP>:8765, token as above
+```
+
+Anyone who can reach the bridge with the token can make DeepSeek run shell
+commands in the VM — keep it on LAN/Tailscale, never public internet.
 
 ## For AI agents
 
