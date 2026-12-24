@@ -1,7 +1,18 @@
-# antigravity-deepseek-remote
+# antigravity-vm-access
 
-Drive a **DeepSeek** agent inside a **Google Antigravity Remote Agent VM**,
-without spending Gemini plan quota on the work.
+**Direct access to a Google Antigravity Remote Agent VM** — raw shell,
+file transfer, and background jobs via bash-mode dispatch, no Gemini
+model message, no plan quota — **plus a DeepSeek agent inside the VM**
+for autonomous multi-turn work. (Renamed from `antigravity-deepseek-remote`;
+old URL redirects.)
+
+Two modes, same channel:
+
+1. **Direct (no model):** `ds_remote.py --bash '<batched script>'` — you or
+   your agent author the work, the VM executes (measured 4 vCPU/15GB,
+   cargo/node/java/Chrome, direct internet). ~11s/dispatch, batch everything.
+2. **DeepSeek in-VM:** `ds_remote.py "task"` — autonomous tool-loop agent
+   inside the VM, key via Network secret, zero Gemini quota.
 
 ## Why
 
@@ -42,8 +53,8 @@ Network-secret proxy; the VM only sees a fake placeholder env var.
 4. Clone this repo and install the agent into the VM:
 
 ```bash
-git clone https://github.com/lesterppo/antigravity-deepseek-remote
-cd antigravity-deepseek-remote
+git clone https://github.com/lesterppo/antigravity-vm-access
+cd antigravity-vm-access
 export DS_CONV_TITLE="<substring of your remote conversation title>"
 python3 ds_remote.py --install     # sha256-verified install + probe
 ```

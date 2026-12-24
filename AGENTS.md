@@ -1,4 +1,7 @@
-# AGENTS.md — driving DeepSeek in an Antigravity remote VM
+# AGENTS.md
+
+Direct Antigravity VM access (raw `--bash` dispatch, no model/quota) +
+DeepSeek agent inside the VM. Renamed from antigravity-deepseek-remote. — driving DeepSeek in an Antigravity remote VM
 
 You are an AI agent with shell access. This repo lets you run tasks on
 DeepSeek (user's own API key) inside the user's Google Antigravity Remote
