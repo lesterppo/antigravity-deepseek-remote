@@ -72,6 +72,7 @@ def main():
     ap.add_argument("--poll", metavar="JOB")
     ap.add_argument("--wait", metavar="JOB")
     ap.add_argument("--bash", metavar="CMD")
+    ap.add_argument("--timeout", type=int, default=1800, help="dispatch timeout seconds (stuck-daemon guard)")
     ap.add_argument("--install", action="store_true")
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--stop-daemon", action="store_true")
@@ -96,7 +97,7 @@ def main():
             r = bash(c)
         print(r["out"]); return 0 if r["ok"] else 1
     if a.bash:
-        r = bash(a.bash)
+        r = bash(a.bash, timeout_s=a.timeout)
         print(r["out"]); print(f"[{r['secs']}s exit={r['exit']}]", file=sys.stderr)
         return 0 if r["ok"] else 1
     if a.poll or a.wait:
