@@ -10,4 +10,5 @@ jobs:
           python-version: "3.12"
       - run: python3 -m py_compile ds_agent.py ds_daemon.py ds_remote.py ds_web.py
       - run: python3 tests/test_ds_agent.py
+      - run: python3 tests/test_ds_daemon_wrap.py
       - run: python3 ds_remote.py ds_web.py --help

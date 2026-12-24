@@ -55,6 +55,13 @@ the files) — do not relay unverified claims.
   the registered placeholder env-var value must be sent (ds_agent does).
 - New remote conversations can fail with a running-environments limit;
   resume an existing conversation instead of creating one.
+- Multiline `--bash` scripts must not be inlined into the typed terminal
+  line (the UI submits lines separately; the wrapper's trailing `; }`
+  becomes a syntax error and the dispatch hangs until timeout). The
+  daemon base64-wraps every command (`wrap_command` in ds_daemon.py).
+  The typed line also has a practical length limit (~40KB single line
+  hung live): upload payloads in ~2000-char base64 chunks, as
+  `--install` does.
 - Typed-command echo contains your completion marker text; match
   `MARKER:<digits>` so only real output counts (daemon does this).
 

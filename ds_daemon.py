@@ -12,7 +12,7 @@ Protocol: unix socket, one JSON line in / one JSON line out.
   {"op": "status"}                  -> {"ok":true,"uptime_s":...,"dispatches":n}
   {"op": "stop"}                    -> {"ok":true} then daemon exits
 """
-import fcntl, json, os, pty, re, select, signal, socket, struct
+import base64, fcntl, json, os, pty, re, select, signal, socket, struct
 import sys, termios, threading, time, uuid
 from pathlib import Path
 
@@ -20,6 +20,24 @@ HERE = Path(__file__).resolve().parent
 SOCK = HERE / ".ds_daemon.sock"
 ANSI = re.compile(r"\x1b\[[0-9;?]*[a-zA-Z]|\x1b\][^\x07]*\x07|\x1b[()][0-9A-B]|\r")
 TITLE_SEARCH = os.environ.get("DS_CONV_TITLE", "")  # substring of your remote conversation title; empty = most recent
+
+
+def wrap_command(cmd, tok):
+    """Single-line terminal-safe wrapper for a bash command.
+
+    The command is base64-encoded and decoded in the VM, so multiline
+    scripts (and quotes/newlines generally) survive being typed into
+    the terminal UI. Inlining a multiline cmd into ``{ cmd; }``
+    breaks: the UI submits lines separately and the trailing ``; }``
+    is a bash syntax error, hanging the dispatch until timeout.
+    Pipeline exit status is the decoded script's exit status.
+    Note the typed line still has a practical length limit: upload
+    large payloads in ~2000-char base64 chunks (as --install does),
+    not as one giant line.
+    """
+    b64 = base64.b64encode(cmd.encode()).decode()
+    return (f"echo DSSTART_{tok}; {{ echo {b64} | base64 -d | bash; }}; "
+            f"echo DSEND_{tok}:$?")
 
 class Session:
     def __init__(self):
@@ -63,7 +81,7 @@ class Session:
         """Run one bash-mode command; return (exit, clean_output, secs)."""
         with self.lock:
             tok = uuid.uuid4().hex[:12]
-            wrapped = f"echo DSSTART_{tok}; {{ {cmd}; }}; echo DSEND_{tok}:$?"
+            wrapped = wrap_command(cmd, tok)
             t0 = time.time()
             os.write(self.fd, b"!"); time.sleep(0.25)
             self._drain(0.25, 5)
