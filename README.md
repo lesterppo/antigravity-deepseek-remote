@@ -22,6 +22,8 @@ This toolkit uses that sanctioned seam:
   message is ever sent. Dispatch ~12s after a one-time ~90s resume.
 - `ds_remote.py` — client: sync multi-turn tasks, continuous background
   jobs in the VM (`--bg`/`--poll`/`--wait`), raw VM shell (`--bash`).
+- `ds_web.py` — human web chat UI (IBM Carbon design language, localhost):
+  talk to DeepSeek in the VM from a browser, no command lines.
 
 Your DeepSeek key never exists inside the VM: Antigravity injects it via its
 Network-secret proxy; the VM only sees a fake placeholder env var.
@@ -73,6 +75,17 @@ DeepSeek operates the VM via `run_shell` (full shell) plus workspace-confined
 `read_file` / `write_file` / `list_dir`. Session history persists at
 `/home/antigravity/.ds_session.json` (stored tool results truncated to 2000
 chars; `--reset` for a new topic — long sessions cost prompt tokens).
+
+## Human web chat (no command lines)
+
+```bash
+python3 ds_web.py        # open http://127.0.0.1:8765
+```
+
+Carbon-styled chat page: message box, Flash/Pro selector, session reset,
+daemon status. Same multi-turn VM session as the CLI. Localhost only by
+design — anyone who can open the page can make DeepSeek run shell commands
+in the VM, so do not expose it without your own auth layer.
 
 ## For AI agents
 
