@@ -1,0 +1,5 @@
+.ds_daemon.sock
+.ds_daemon.log
+__pycache__/
+*.pyc
+.ds_session.json

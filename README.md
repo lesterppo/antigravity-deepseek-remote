@@ -1,0 +1,105 @@
+# antigravity-deepseek-remote
+
+Drive a **DeepSeek** agent inside a **Google Antigravity Remote Agent VM**,
+without spending Gemini plan quota on the work.
+
+## Why
+
+Antigravity BYOK is a personal **Gemini** API key, for **local** conversations
+only; remote (cloud) conversations always draw plan quota, and the CLI's
+`--remote-agent` sessions reject API-key auth. There is no supported way to
+re-point the built-in remote model router at DeepSeek.
+
+But the remote environment officially provides a terminal, setup scripts,
+skills, and **Network secrets** (proxy-injected API keys for allowed hosts).
+This toolkit uses that sanctioned seam:
+
+- `ds_agent.py` — stdlib-only DeepSeek tool-loop agent that runs **inside**
+  the remote VM (full shell + workspace file tools, persistent multi-turn
+  session, interactive `--chat` REPL).
+- `ds_daemon.py` — local daemon holding one resumed `agy` CLI session open,
+  dispatching commands into the VM via bash mode (`!`). No Gemini model
+  message is ever sent. Dispatch ~12s after a one-time ~90s resume.
+- `ds_remote.py` — client: sync multi-turn tasks, continuous background
+  jobs in the VM (`--bg`/`--poll`/`--wait`), raw VM shell (`--bash`).
+
+Your DeepSeek key never exists inside the VM: Antigravity injects it via its
+Network-secret proxy; the VM only sees a fake placeholder env var.
+
+## Setup (once)
+
+1. Install the Antigravity CLI (`agy`) and sign in with your Google account.
+2. Start a remote conversation once (app, web, or `agy --remote-agent`) so a
+   remote environment exists. Note its title.
+3. In Antigravity **Settings → Environments → Network secrets**, add:
+   - Name: `DeepSeek API Key`
+   - Secret value: your DeepSeek API key (only ever enter it there)
+   - Allowed hosts: `api.deepseek.com`
+   - Auth format: `Bearer`
+   - Placeholder env var: `DEEPSEEK_API_KEY`
+4. Clone this repo and install the agent into the VM:
+
+```bash
+git clone https://github.com/lesterppo/antigravity-deepseek-remote
+cd antigravity-deepseek-remote
+export DS_CONV_TITLE="<substring of your remote conversation title>"
+python3 ds_remote.py --install     # sha256-verified install + probe
+```
+
+`--install` should end with `{"ok": true, "models": ["deepseek-flash",
+"deepseek-v4-pro"], "key_source": "env"}`.
+
+## Use
+
+```bash
+python3 ds_remote.py "task with acceptance criteria"   # sync, multi-turn session
+python3 ds_remote.py --bg "long continuous task"       # VM background job
+python3 ds_remote.py --poll <job_id>                   # or --wait <job_id>
+python3 ds_remote.py --bash 'ls -la'                   # raw shell in the VM
+python3 ds_remote.py --reset "fresh topic"             # clear session memory
+python3 ds_remote.py --model deepseek-v4-pro "..."     # default: deepseek-flash
+python3 ds_remote.py --status | --stop-daemon
+```
+
+Or directly in the VM terminal (Antigravity app/web):
+
+```bash
+python3 ds_agent.py --chat --session .ds_session.json  # interactive REPL
+python3 ds_agent.py "one-shot task"
+python3 ds_agent.py --probe
+```
+
+DeepSeek operates the VM via `run_shell` (full shell) plus workspace-confined
+`read_file` / `write_file` / `list_dir`. Session history persists at
+`/home/antigravity/.ds_session.json` (stored tool results truncated to 2000
+chars; `--reset` for a new topic — long sessions cost prompt tokens).
+
+## For AI agents
+
+Read [AGENTS.md](AGENTS.md) — commands, invariants, pitfalls, and the exact
+setup contract. The `.agents/` folder (skill + environment hook) can be
+attached to an Antigravity Remote project so new environments auto-probe.
+
+## Verified behaviour
+
+Live-tested end-to-end (2026-12-24): probe HTTP 200 via placeholder swap;
+multi-turn session recall; a 3-turn complicated build task in the VM
+(project + tests + feature + self-audit, 42 tests green) with Gemini quota
+unchanged; concurrent clients serialize on the daemon; background jobs
+survive terminal close (`setsid`).
+
+Known limits: one active DeepSeek turn at a time (shared session file);
+dispatch needs the `agy` CLI signed in on the dispatching machine; a remote
+environment must already exist (new ones may hit Antigravity's
+running-environments limit); the daemon is a local process — restart pays
+the one-time resume again.
+
+## Tests
+
+```bash
+python3 tests/test_ds_agent.py   # mock DeepSeek: probe + tool loop + escape guard
+```
+
+MIT licensed. Not affiliated with Google or DeepSeek. Use within both
+providers' terms; this toolkit only uses official Antigravity surfaces
+(terminal/bash mode, Network secrets, skills) and your own DeepSeek key.
